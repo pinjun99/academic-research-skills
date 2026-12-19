@@ -859,4 +859,14 @@ path = "scripts/test_check_manuscript_retractions.py"
 [[pytest]]
 id = "1306-adapter-citekey-ascii"
 path = "scripts/adapters/tests/test_common.py"
-args = ["-k", "test_ensure_unique_citekey_sanitizes_non_ascii"]
+args = ["-k", "test_ensure_unique_citekey_sanitizes_non_ascii or test_assign_citekeys_reuses_suffix_search_for_large_collisions"]
+
+[[pytest]]
+id = "1306-obsidian-citekey-ascii"
+path = "scripts/adapters/tests/test_obsidian.py"
+args = ["-k", "test_filename_citekeys_continue_past_two_letter_suffixes"]
+
+[[pytest]]
+id = "1306-zotero-citekey-ascii"
+path = "scripts/adapters/tests/test_zotero.py"
+args = ["-k", "test_non_ascii_citekeys_are_sanitized_and_disambiguated"]

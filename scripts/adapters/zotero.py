@@ -27,9 +27,10 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from scripts.adapters._common import (  # noqa: E402
+    assign_citekeys,
     coerce_doi,
-    ensure_unique_citekey,
     find_schema_problem,
+    normalize_citekey,
     write_passport,
     write_rejection_log,
     now_iso,
@@ -243,9 +244,8 @@ def main() -> int:
         )
         return 1
 
-    entries: list[dict] = []
+    entries: list[tuple[str, dict]] = []
     rejected: list[dict] = []
-    seen_keys: set[str] = set()
 
     for item in data:
         if not isinstance(item, dict):
@@ -317,8 +317,6 @@ def main() -> int:
             })
             continue
 
-        # Checked before ensure_unique_citekey so a rejected item does not
-        # reserve its citation key.
         doi, doi_error = coerce_doi(item.get("DOI"))
         if doi_error:
             rejected.append({
@@ -328,10 +326,6 @@ def main() -> int:
                 "raw": item,
             })
             continue
-
-        # Both branches below are only reached when missing is empty, so all
-        # required fields are guaranteed valid at this point.
-        final_key = ensure_unique_citekey(citekey, seen_keys)
 
         source_pointer = (
             f"zotero://select/items/0_{item_id}"
@@ -347,7 +341,7 @@ def main() -> int:
         )
 
         entry: dict = {
-            "citation_key": final_key,
+            "citation_key": normalize_citekey(citekey),
             "title": title,
             "authors": authors_result.authors,
             "year": year,
@@ -385,7 +379,6 @@ def main() -> int:
 
         problem = find_schema_problem(entry)
         if problem:
-            seen_keys.discard(final_key)
             rejected.append({
                 "source": source_key,
                 "reason": "invalid_field_format",
@@ -394,9 +387,9 @@ def main() -> int:
             })
             continue
 
-        entries.append(entry)
+        entries.append((citekey, entry))
 
-    write_passport(args.passport, entries)
+    write_passport(args.passport, assign_citekeys(entries))
     # input_source is intentionally omitted: it is a machine-dependent absolute
     # path that would make the golden fixture non-portable. The rejection log
     # schema marks input_source as optional precisely for this use case.

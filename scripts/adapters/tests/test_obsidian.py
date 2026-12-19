@@ -462,12 +462,17 @@ def test_filename_citekeys_continue_past_two_letter_suffixes(tmp_path, load_yaml
     note = "# A title\n\n**Authors**: Chen, A.\n**Year**: 2024\n"
     notes = {f"{chr(0x4E00 + index)}.md": note for index in range(704)}
     notes["unrelated2024.md"] = note
+    notes["\u9fff.md"] = (
+        "---\ncitekey: ref\ntitle: Existing paper\nauthors: Chen, A.\nyear: 2024\n---\n"
+    )
 
     corpus, log = _run_vault(tmp_path, notes, load_yaml)
 
     keys = {entry["citation_key"] for entry in corpus}
     assert len(keys) == len(corpus) == len(notes)
-    assert {"ref", "refzz", "refaaa", "unrelated2024"} <= keys
+    assert {"ref", "refzz", "refaaa", "refaab", "unrelated2024"} <= keys
+    titles = {entry["citation_key"]: entry["title"] for entry in corpus}
+    assert titles["ref"] == "Existing paper"
     assert log["rejected"] == []
 
 

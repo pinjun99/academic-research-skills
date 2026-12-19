@@ -32,12 +32,13 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from scripts.adapters._common import (  # noqa: E402
+    assign_citekeys,
     coerce_doi,
     write_passport,
     write_rejection_log,
     parse_semicolon_names,
-    ensure_unique_citekey,
     find_schema_problem,
+    normalize_citekey,
     now_iso,
 )
 
@@ -164,13 +165,9 @@ def _coerce_authors(raw: Any) -> tuple[list[dict] | None, str | None]:
 
 
 def process_file(
-    md_path: Path, vault_root: Path, vault_name: str, existing: set[str]
+    md_path: Path, vault_root: Path, vault_name: str,
 ) -> tuple[dict | None, dict | None]:
-    """Return (accepted_entry, rejection) — exactly one is None.
-
-    `existing` is a set of already-chosen citation_key values; it is
-    updated in-place when a new key is allocated.
-    """
+    """Return (entry with its source citekey, rejection), with one value None."""
     rel = md_path.relative_to(vault_root)
     raw = md_path.read_text(encoding="utf-8")
     fm, body = split_frontmatter(raw)
@@ -212,8 +209,6 @@ def process_file(
                 "raw": str(rel),
             }
 
-        # Checked before ensure_unique_citekey so a rejected note does not
-        # reserve its citation key.
         doi, doi_err = coerce_doi(fm.get("doi"))
         if doi_err is not None:
             return None, {
@@ -223,10 +218,8 @@ def process_file(
                 "raw": str(rel),
             }
 
-        citation_key = ensure_unique_citekey(str(fm["citekey"]), existing)
-
         entry: dict[str, Any] = {
-            "citation_key": citation_key,
+            "citation_key": str(fm["citekey"]),
             "title": str(fm["title"]),
             "authors": authors_val,
             "year": year_val,
@@ -281,10 +274,8 @@ def process_file(
             "raw": str(rel),
         }
 
-    citation_key = ensure_unique_citekey(citekey, existing)
-
     entry = {
-        "citation_key": citation_key,
+        "citation_key": citekey,
         "title": title,
         "authors": authors,
         "year": year,
@@ -334,16 +325,16 @@ def main() -> int:
         return 1
 
     vault_name = args.input.name
-    entries: list[dict] = []
+    entries: list[tuple[str, dict]] = []
     rejected: list[dict] = []
-    existing_keys: set[str] = set()
 
     for md in iter_markdown_files(args.input):
-        accepted, rejection = process_file(md, args.input, vault_name, existing_keys)
+        accepted, rejection = process_file(md, args.input, vault_name)
         if accepted is not None:
+            raw_key = accepted["citation_key"]
+            accepted["citation_key"] = normalize_citekey(raw_key)
             problem = find_schema_problem(accepted)
             if problem:
-                existing_keys.discard(accepted["citation_key"])
                 source = str(md.relative_to(args.input))
                 rejected.append({
                     "source": source,
@@ -352,11 +343,11 @@ def main() -> int:
                     "raw": source,
                 })
                 continue
-            entries.append(accepted)
+            entries.append((raw_key, accepted))
         elif rejection is not None:
             rejected.append(rejection)
 
-    write_passport(args.passport, entries)
+    write_passport(args.passport, assign_citekeys(entries))
     write_rejection_log(
         args.rejection_log,
         adapter_name=ADAPTER_NAME,

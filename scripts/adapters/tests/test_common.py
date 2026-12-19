@@ -3,9 +3,12 @@ from pathlib import Path
 import pytest
 import yaml
 
+from scripts.adapters import _common
 from scripts.adapters._common import (
+    assign_citekeys,
     sanitize_citation_key,
     make_citation_key,
+    normalize_citekey,
     ensure_unique_citekey,
     find_schema_problem,
     parse_csl_name,
@@ -394,3 +397,23 @@ def test_ensure_unique_citekey_sanitizes_non_ascii(
     assert key == expected
     assert ensure_unique_citekey(raw, existing) == f"{expected}a"
     assert existing == {expected, f"{expected}a"}
+
+
+def test_assign_citekeys_reuses_suffix_search_for_large_collisions(monkeypatch):
+    generated = 0
+    alpha_suffixes = _common._alpha_suffixes
+
+    def count_suffixes():
+        nonlocal generated
+        for suffix in alpha_suffixes():
+            generated += 1
+            yield suffix
+
+    monkeypatch.setattr(_common, "_alpha_suffixes", count_suffixes)
+    raw_keys = [chr(0x4E00 + index) for index in range(20_000)]
+    entries = [(key, {"citation_key": normalize_citekey(key)}) for key in raw_keys]
+
+    assigned = assign_citekeys(entries)
+
+    assert len({entry["citation_key"] for entry in assigned}) == len(raw_keys)
+    assert generated == len(raw_keys) - 1

@@ -507,11 +507,17 @@ def test_non_ascii_citekeys_are_sanitized_and_disambiguated(tmp_path, load_yaml)
         _doi_item(None, citation_key="Müller2024", item_id=1),
         _doi_item(None, citation_key="Mller2024", item_id=2),
         _doi_item(None, citation_key="中文", item_id=3),
+        _doi_item(None, citation_key="Mller2024a", item_id=4),
     ]
 
     corpus, log = _run_items(tmp_path, items, load_yaml)
 
-    assert [entry["citation_key"] for entry in corpus] == ["Mller2024", "Mller2024a", "ref"]
+    assert {entry["citation_key"]: entry["source_pointer"] for entry in corpus} == {
+        "Mller2024": "zotero://select/items/0_2",
+        "Mller2024a": "zotero://select/items/0_4",
+        "Mller2024b": "zotero://select/items/0_1",
+        "ref": "zotero://select/items/0_3",
+    }
     assert log["rejected"] == []
 
 

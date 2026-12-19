@@ -9,7 +9,9 @@ import functools
 import io
 import json
 import re
-from itertools import product
+from collections import defaultdict
+from collections.abc import Iterator
+from itertools import chain, count, product
 from pathlib import Path
 from string import ascii_lowercase
 from typing import Any
@@ -108,16 +110,24 @@ def _first_title_word_non_stopword(title_hint: str | None) -> str:
     return ""
 
 
-def _reserve_citation_key(base: str, existing: set[str]) -> str:
-    """Reserve the first available key in the sequence base, basea, baseb, ..."""
-    length = 0
-    while True:
+def _alpha_suffixes() -> Iterator[str]:
+    for length in count(1):
         for letters in product(ascii_lowercase, repeat=length):
-            candidate = base + "".join(letters)
+            yield "".join(letters)
+
+
+def _reserve_citation_key(
+    base: str, existing: set[str], suffixes: Iterator[str] | None = None,
+) -> str:
+    """Reserve the first available key in the sequence base, basea, baseb, ..."""
+    candidate = base
+    if candidate in existing:
+        for suffix in suffixes if suffixes is not None else _alpha_suffixes():
+            candidate = base + suffix
             if candidate not in existing:
-                existing.add(candidate)
-                return candidate
-        length += 1
+                break
+    existing.add(candidate)
+    return candidate
 
 
 def make_citation_key(
@@ -145,9 +155,7 @@ def make_citation_key(
 def ensure_unique_citekey(key: str, existing: set[str]) -> str:
     """Disambiguate a pre-existing citation key against ``existing``.
 
-    Used by adapters whose source already supplies a citekey (zotero
-    Better BibTeX, obsidian frontmatter ``citekey:``). The returned
-    key is sanitized to satisfy the schema pattern
+    The returned key is sanitized to satisfy the schema pattern
     ``^[A-Za-z][A-Za-z0-9_:-]*$`` and is added to ``existing`` by
     reference. Collisions get an alpha suffix (a, b, ..., z, aa, ...)
     just like ``make_citation_key``.
@@ -155,6 +163,11 @@ def ensure_unique_citekey(key: str, existing: set[str]) -> str:
     An empty base becomes ``ref``. A nonempty base that starts with a
     nonletter gets the ``ref`` prefix.
     """
+    return _reserve_citation_key(normalize_citekey(key), existing)
+
+
+def normalize_citekey(key: str) -> str:
+    """Convert a source citekey to a schema-valid base."""
     cleaned_chars = []
     for ch in key:
         if ch.isascii() and (ch.isalnum() or ch in "_:-"):
@@ -166,7 +179,32 @@ def ensure_unique_citekey(key: str, existing: set[str]) -> str:
         # numeric/punctuated tail when one exists.
         base = f"ref{base}" if base else "ref"
 
-    return _reserve_citation_key(base, existing)
+    return base
+
+
+def assign_citekeys(entries: list[tuple[str, dict]]) -> list[dict]:
+    """Assign unique keys to validated entries paired with their source citekeys.
+
+    Each entry must already have a normalized citation_key. During allocation,
+    the occupied keys only grow, so a per-base suffix iterator can resume where
+    it left off.
+    """
+    existing: set[str] = set()
+    suffixes = defaultdict(_alpha_suffixes)
+    unchanged = []
+    newly_valid = []
+    for raw_key, entry in entries:
+        # The previous normalizer kept Unicode letters and digits, which the
+        # schema rejected. Allocate keys for previously accepted entries first.
+        if any(ch.isalnum() and not ch.isascii() for ch in raw_key):
+            newly_valid.append(entry)
+        else:
+            unchanged.append(entry)
+
+    for entry in chain(unchanged, newly_valid):
+        base = entry["citation_key"]
+        entry["citation_key"] = _reserve_citation_key(base, existing, suffixes[base])
+    return [entry for _, entry in entries]
 
 
 def parse_csl_name(raw: str) -> dict[str, str]:
