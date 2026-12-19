@@ -458,6 +458,19 @@ def _run_vault(tmp_path, notes, load_yaml):
     return load_yaml(p)["literature_corpus"], load_yaml(r)
 
 
+def test_filename_citekeys_continue_past_two_letter_suffixes(tmp_path, load_yaml):
+    note = "# A title\n\n**Authors**: Chen, A.\n**Year**: 2024\n"
+    notes = {f"{chr(0x4E00 + index)}.md": note for index in range(704)}
+    notes["unrelated2024.md"] = note
+
+    corpus, log = _run_vault(tmp_path, notes, load_yaml)
+
+    keys = {entry["citation_key"] for entry in corpus}
+    assert len(keys) == len(corpus) == len(notes)
+    assert {"ref", "refzz", "refaaa", "unrelated2024"} <= keys
+    assert log["rejected"] == []
+
+
 @pytest.mark.parametrize("doi_line", [
     "doi: 10.1000/xyz",
     "doi: doi:10.1000/xyz",

@@ -9,7 +9,9 @@ import functools
 import io
 import json
 import re
+from itertools import product
 from pathlib import Path
+from string import ascii_lowercase
 from typing import Any
 
 import yaml
@@ -106,13 +108,16 @@ def _first_title_word_non_stopword(title_hint: str | None) -> str:
     return ""
 
 
-def _alpha_suffixes():
-    """Yield 'a', 'b', ..., 'z', 'aa', 'ab', ..., 'zz'."""
-    for c in "abcdefghijklmnopqrstuvwxyz":
-        yield c
-    for c1 in "abcdefghijklmnopqrstuvwxyz":
-        for c2 in "abcdefghijklmnopqrstuvwxyz":
-            yield c1 + c2
+def _reserve_citation_key(base: str, existing: set[str]) -> str:
+    """Reserve the first available key in the sequence base, basea, baseb, ..."""
+    length = 0
+    while True:
+        for letters in product(ascii_lowercase, repeat=length):
+            candidate = base + "".join(letters)
+            if candidate not in existing:
+                existing.add(candidate)
+                return candidate
+        length += 1
 
 
 def make_citation_key(
@@ -134,16 +139,7 @@ def make_citation_key(
     if not base or not base[0].isalpha():
         base = "ref"
 
-    if base not in existing:
-        existing.add(base)
-        return base
-
-    for suffix in _alpha_suffixes():
-        candidate = f"{base}{suffix}"
-        if candidate not in existing:
-            existing.add(candidate)
-            return candidate
-    raise RuntimeError("exhausted citation key suffix space")  # practically unreachable
+    return _reserve_citation_key(base, existing)
 
 
 def ensure_unique_citekey(key: str, existing: set[str]) -> str:
@@ -170,16 +166,7 @@ def ensure_unique_citekey(key: str, existing: set[str]) -> str:
         # numeric/punctuated tail when one exists.
         base = f"ref{base}" if base else "ref"
 
-    if base not in existing:
-        existing.add(base)
-        return base
-
-    for suffix in _alpha_suffixes():
-        candidate = f"{base}{suffix}"
-        if candidate not in existing:
-            existing.add(candidate)
-            return candidate
-    raise RuntimeError("exhausted citation key suffix space")
+    return _reserve_citation_key(base, existing)
 
 
 def parse_csl_name(raw: str) -> dict[str, str]:
