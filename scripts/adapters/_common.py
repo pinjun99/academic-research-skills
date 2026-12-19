@@ -156,11 +156,12 @@ def ensure_unique_citekey(key: str, existing: set[str]) -> str:
     reference. Collisions get an alpha suffix (a, b, ..., z, aa, ...)
     just like ``make_citation_key``.
 
-    Empty / leading-digit / leading-punct bases fall back to ``ref``.
+    An empty base becomes ``ref``. A nonempty base that starts with a
+    nonletter gets the ``ref`` prefix.
     """
     cleaned_chars = []
     for ch in key:
-        if ch.isalnum() or ch in "_:-":
+        if ch.isascii() and (ch.isalnum() or ch in "_:-"):
             cleaned_chars.append(ch)
     base = "".join(cleaned_chars)
     if not base or not base[0].isalpha():

@@ -1,11 +1,13 @@
 """Tests for the shared helpers used by every reference adapter."""
 from pathlib import Path
+import pytest
 import yaml
 
 from scripts.adapters._common import (
     sanitize_citation_key,
     make_citation_key,
     ensure_unique_citekey,
+    find_schema_problem,
     parse_csl_name,
     parse_semicolon_names,
     dump_yaml_stable,
@@ -363,3 +365,32 @@ def test_ensure_unique_citekey_strips_disallowed_chars():
     out = ensure_unique_citekey("Smith Jones 2024!", set())
     assert all(c.isalnum() or c in "_:-" for c in out)
     assert out[0].isalpha()
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("Müller2024", "Mller2024"),
+        ("中文", "ref"),
+        ("中文2024", "ref2024"),
+        ("Smith٢_:-2024", "Smith_:-2024"),
+        ("Smith_:-2024", "Smith_:-2024"),
+    ],
+)
+def test_ensure_unique_citekey_sanitizes_non_ascii(
+    raw: str, expected: str,
+) -> None:
+    existing: set[str] = set()
+    key = ensure_unique_citekey(raw, existing)
+    entry = {
+        "citation_key": key,
+        "title": "Example",
+        "authors": [{"family": "Müller"}],
+        "year": 2024,
+        "source_pointer": "https://example.org/paper",
+    }
+
+    assert find_schema_problem(entry) is None
+    assert key == expected
+    assert ensure_unique_citekey(raw, existing) == f"{expected}a"
+    assert existing == {expected, f"{expected}a"}
