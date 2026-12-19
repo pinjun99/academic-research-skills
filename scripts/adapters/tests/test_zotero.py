@@ -502,6 +502,19 @@ def _run_items(tmp_path, items, load_yaml):
     return load_yaml(p)["literature_corpus"], load_yaml(r)
 
 
+def test_non_ascii_citekeys_are_sanitized_and_disambiguated(tmp_path, load_yaml):
+    items = [
+        _doi_item(None, citation_key="Müller2024", item_id=1),
+        _doi_item(None, citation_key="Mller2024", item_id=2),
+        _doi_item(None, citation_key="中文", item_id=3),
+    ]
+
+    corpus, log = _run_items(tmp_path, items, load_yaml)
+
+    assert [entry["citation_key"] for entry in corpus] == ["Mller2024", "Mller2024a", "ref"]
+    assert log["rejected"] == []
+
+
 @pytest.mark.parametrize("raw", [
     "doi:https://doi.org/10.1000/xyz",
     "https://doi.org/doi:10.1000/xyz",
