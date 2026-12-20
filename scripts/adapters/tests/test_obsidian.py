@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import string
 import subprocess
+import sys
 
 from jsonschema import Draft202012Validator
 import pytest
@@ -16,7 +17,7 @@ EXPECTED_REJECTION = REPO_ROOT / "scripts/adapters/examples/obsidian/expected_re
 
 def _run(*args):
     return subprocess.run(
-        ["python", str(ADAPTER)] + list(args),
+        [sys.executable, str(ADAPTER)] + list(args),
         capture_output=True,
         text=True,
         cwd=REPO_ROOT,

@@ -25,6 +25,10 @@
 #      locally before opening a PR.
 
 [[pytest]]
+id = "1323-obsidian-adapter"
+path = "scripts/adapters/tests/test_obsidian.py"
+
+[[pytest]]
 id = "857-command-skill-dispatch"
 path = "scripts/test_check_command_skill_dispatch.py"
 
