@@ -72,7 +72,7 @@ def declare_venue_type(fm: Any) -> tuple[str, str]:
         return declared, "user_declared"
     return "unknown", "unknown"
 
-RE_FRONTMATTER = re.compile(r"^---\n(.*?)\n---\n(.*)$", re.DOTALL)
+RE_FRONTMATTER = re.compile(r"^---\n(.*?)\n---(?:\n|\Z)(.*)$", re.DOTALL)
 RE_H1 = re.compile(r"^#\s+(.+)$", re.MULTILINE)
 RE_AUTHORS_LINE = re.compile(r"^\*\*Authors\*\*:\s*(.+)$", re.MULTILINE)
 RE_YEAR_LINE = re.compile(r"^\*\*Year\*\*:\s*(\d{4})\s*$", re.MULTILINE)

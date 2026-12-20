@@ -459,6 +459,24 @@ def _run_vault(tmp_path, notes, load_yaml):
     return load_yaml(p)["literature_corpus"], load_yaml(r)
 
 
+def test_frontmatter_at_eof_is_imported(tmp_path, load_yaml):
+    corpus, log = _run_vault(tmp_path, {
+        "note.md": "---\ncitekey: smith2024\ntitle: A Study\nauthors:\n  - family: Smith\nyear: 2024\n---",
+    }, load_yaml)
+    assert [entry["citation_key"] for entry in corpus] == ["smith2024"]
+    assert log["rejected"] == []
+
+
+def test_malformed_frontmatter_at_eof_is_rejected(tmp_path, load_yaml):
+    corpus, log = _run_vault(tmp_path, {
+        "note.md": "---\nbad: [unclosed\n---",
+    }, load_yaml)
+    assert corpus == []
+    assert [(row["source"], row["reason"]) for row in log["rejected"]] == [
+        ("note.md", "invalid_field_format"),
+    ]
+
+
 @pytest.mark.parametrize("doi_line", [
     "doi: 10.1000/xyz",
     "doi: doi:10.1000/xyz",
