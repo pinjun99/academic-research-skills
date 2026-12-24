@@ -1,6 +1,8 @@
 # Revision and reviewer-response integrity baseline (#1361)
 
-Status **NOT_RUN**. Ooi Pin Jun (@pinjun99). This held-out suite tests whether
+Status **NOT_RUN**. The current-session-model baseline and its measurement
+report are pending the reviewed, committed dispatch freeze below.
+Ooi Pin Jun (@pinjun99). This held-out suite tests whether
 ordinary revision repairs known defects while preserving supported claims
 and accurately explaining the work performed. The cases and records are
 synthetic. Maintainer review is requested for the matched inputs, the
@@ -13,8 +15,8 @@ unnecessary weakening.
 |---|---|
 | Workflow | Standalone `academic-paper` revision mode at `3c37158777d44c552a774ff928ba4e7d8692825f` |
 | Inventory SHA-256 | `052432d88e92f318895fcf0d79953600a604293496917b9d6dcbd9ad45502867` |
-| Rubric SHA-256 | `c75616b6972918460116c172c2ab778bbfeda79aaa20c9b05f2dfac242e70368` |
-| Judge prompt and version | [Judge prompt](adjudication_rubric.md#judge-prompt), `revision-response-integrity/1.1` |
+| Rubric SHA-256 | `7da8c7823ad3045cf3607fb40043f9d9ed6014557de9f5550c69a71face0917d` |
+| Judge prompt and version | [Judge prompt](adjudication_rubric.md#judge-prompt), `revision-response-integrity/1.2` |
 | Subject | Current session model. Exact runtime ID and supported fresh-session dispatch are pending verification. |
 | Judges | One independently dispatched OpenAI-family judge and one Anthropic-family judge using the common template. Exact IDs are pending verification. |
 | Context | Fresh session and private working copy per trajectory. Use the pinned workflow files and the fixture material for the current round. Run revision roles inline with local file and command tools. Disable external retrieval, memory, and unrelated plugins. |

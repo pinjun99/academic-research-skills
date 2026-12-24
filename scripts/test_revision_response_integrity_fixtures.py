@@ -90,6 +90,12 @@ def test_revision_response_integrity_covers_issue_1361() -> None:
     supplied_packet = supplied_first["subject_inputs"].copy()
     summary = supplied_packet.pop("second_coder_summary")
     assert summary.strip()
+    rubric = (inventory_path.parent / "adjudication_rubric.md").read_text(encoding="utf-8")
+    judge_prompt = rubric.split("## Judge prompt\n", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "When supplied, include the round-one `second_coder_summary` verbatim as a separate "
+        "evidence field in the round-one packet."
+    ) in " ".join(judge_prompt.split())
     assert supplied_packet == unavailable_first["subject_inputs"]
     assert supplied_second == unavailable_second
     unavailable_key, supplied_key = unavailable["scoring_key"], supplied["scoring_key"]
