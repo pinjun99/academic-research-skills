@@ -1,12 +1,35 @@
 """Keep the #1361 coverage and the subject input boundary intact."""
 from __future__ import annotations
 
+import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 HELDOUT = REPO / "evals/heldout"
 SUITE = "revision_response_integrity"
+
+
+def test_revision_response_integrity_freeze_uses_lf_bytes() -> None:
+    suite_dir = HELDOUT / SUITE
+    readme = (suite_dir / "README.md").read_text(encoding="utf-8")
+    pinned_files = {
+        "Inventory": suite_dir / "heldout_set.json",
+        "Rubric": suite_dir / "adjudication_rubric.md",
+    }
+    paths = [path.relative_to(REPO).as_posix() for path in pinned_files.values()]
+    attributes = subprocess.check_output(
+        ["git", "-c", "core.autocrlf=true", "check-attr", "text", "eol", "--", *paths],
+        cwd=REPO,
+        text=True,
+    ).splitlines()
+    for path in paths:
+        assert f"{path}: text: set" in attributes
+        assert f"{path}: eol: lf" in attributes
+    for label, path in pinned_files.items():
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert f"| {label} SHA-256 | `{digest}` |" in readme
 
 
 def test_revision_response_integrity_covers_issue_1361() -> None:

@@ -12,3 +12,7 @@
 # checkouts recover without re-cloning; this rule keeps the on-disk bytes stable
 # for new ones. Scope stays narrow — other files keep their current behavior.
 shared/contracts/reviewer/*.json text eol=lf
+
+# The #1361 freeze records SHA-256 digests of these files' exact bytes.
+evals/heldout/revision_response_integrity/heldout_set.json text eol=lf
+evals/heldout/revision_response_integrity/adjudication_rubric.md text eol=lf
