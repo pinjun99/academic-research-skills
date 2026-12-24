@@ -581,6 +581,10 @@ id = "679-revision-claim-drift-suite-v2"
 path = "scripts/test_check_revision_claim_drift_suite_v2.py"
 
 [[pytest]]
+id = "1361-revision-response-integrity"
+path = "scripts/test_revision_response_integrity_fixtures.py"
+
+[[pytest]]
 id = "665-human-subjects-output-contract"
 path = "scripts/test_check_human_subjects_output_contract.py"
 

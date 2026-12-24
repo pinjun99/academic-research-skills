@@ -75,6 +75,7 @@ table below is an informative mirror:
 | Suite | Class | Notes |
 |---|---|---|
 | `revision_claim_drift` | `llm_judged` | cross-model judge + maintainer adjudication |
+| `revision_response_integrity` | `llm_judged` | #1361 two-round revision and reviewer response, matched second-coder control, source-backed reviewer disagreement, two judge families and bidirectional adjudication, `NOT_RUN` |
 | `unsupported_claim_recovery` | `llm_judged` | maintainer adjudication of the #825 drafting recovery route (unsupported / contradicted claim → source, omission, or `[MATERIAL GAP]`; hedge-only rescue fails); seed only, `NOT_RUN` |
 | `per_source_method_weaknesses` | `llm_judged` | maintainer adjudication of the #916 reading-output rules (bounded absence claim; no method-level weakness without the text); two items, a smoke check, seed only, `NOT_RUN` |
 | `experiment_alignment_overclaim` | `mechanical_match` | #915 two cases from the ScientistTwo showcase manuscript: the #260 C4 verdict against the paper's own tables, one control claim per passport; smoke check, seed only, `NOT_RUN` |
